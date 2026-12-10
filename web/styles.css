@@ -398,8 +398,10 @@ li.failed .bubble .retry {
 /* ── 選身分 ─────────────────────────────
    兩顆大按鈕，按錯的機會降到最低。 */
 .profile-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.profile-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
+/* 要用 .btn.profile-btn，權重才蓋得過 .btn.block 的 display:block——
+   否則名字和語言會擠在同一行 */
+.btn.profile-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
   padding: 18px; margin-top: 0;
 }
 .profile-name { font-size: 1.3rem; font-weight: 700; }
