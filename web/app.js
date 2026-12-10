@@ -2801,7 +2801,7 @@ function start() {
    * 使用者一個字都不用打——這是「印傭不會用」的真正解法：
    * 不是把設定頁做得更好懂，是讓她根本不需要進設定頁。
    */
-  if (!prefs.profile && !PROFILES[prefs.profile]) {
+  if (!PROFILES[prefs.profile]) {
     showProfilePicker();
     return;
   }
