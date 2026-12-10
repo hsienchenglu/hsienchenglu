@@ -8,7 +8,7 @@
      留空的話行為照舊，由每個人自己在設定頁填。 -->
 <meta name="default-db-url"
       content="https://zhid-talk-default-rtdb.asia-southeast1.firebasedatabase.app">
-<meta name="app-version" content="20260904-0853">
+<meta name="app-version" content="20261210-1920">
 <title>譯通 — 中印即時翻譯通話</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -43,11 +43,27 @@
   </div>
 </section>
 
+<!-- ───────────────── 選身分 ─────────────────
+     只問這一次。選完帳號、對方、語言全部設好，使用者一個字都不用打。 -->
+<section id="screenProfile" class="screen gate-screen">
+  <div class="gate-box">
+    <div class="brand gate-brand">
+      <h1 data-i18n="app_name">譯通</h1>
+      <img class="brand-logo" src="logo.png" alt="AICOM" onerror="this.remove()">
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="profile_title">這支手機是誰在用？</div>
+      <div class="hint" data-i18n="profile_desc"></div>
+      <div id="profileList" class="profile-list"></div>
+    </div>
+  </div>
+</section>
+
 <!-- ───────────────── 主畫面 ───────────────── -->
 <section id="screenMain" class="screen">
   <header class="topbar topbar-main">
     <!-- 介面語言切換：顯示的是「切過去會變成的語言」 -->
-    <button id="btnUiLang" class="lang-btn" data-i18n-title="settings_ui_lang">中</button>
+    <button id="btnUiLang" class="lang-btn hide-simple" data-i18n-title="settings_ui_lang">中</button>
     <!-- 三種語言用「按一下換下一個」講不清楚現在是哪一種，改成跳選單 -->
     <div id="langMenu" class="lang-menu hidden">
       <button type="button" data-lang="zh">中文</button>
@@ -87,20 +103,20 @@
   </div>
 
   <!-- 撥號 -->
-  <div class="card">
-    <div class="card-title" data-i18n="dial_title">撥打翻譯通話</div>
-    <input id="inputPeer" class="input" type="text" data-i18n-ph="peer_hint" autocomplete="off">
+  <div class="card dial-card">
+    <div class="card-title hide-simple" data-i18n="dial_title">撥打翻譯通話</div>
+    <input id="inputPeer" class="input hide-simple" type="text" data-i18n-ph="peer_hint" autocomplete="off">
     <button id="btnCall" class="btn primary block">📞 <span data-i18n="call_button">撥號</span></button>
     <div id="setupHint" class="hint warn hidden" data-i18n="setup_hint"></div>
   </div>
 
   <!-- 通話紀錄 -->
-  <div class="row between mt">
+  <div class="row between mt hide-simple">
     <h2 data-i18n="history_title">通話紀錄</h2>
     <button id="btnClearHistory" class="btn text danger hidden" data-i18n="clear_all">全部刪除</button>
   </div>
-  <ul id="historyList" class="history"></ul>
-  <div id="noHistory" class="hint center" data-i18n="no_history"></div>
+  <ul id="historyList" class="history hide-simple"></ul>
+  <div id="noHistory" class="hint center hide-simple" data-i18n="no_history"></div>
 </section>
 
 <!-- ───────────────── 通話畫面 ───────────────── -->
@@ -183,6 +199,16 @@
       <label class="radio"><input type="radio" name="textsize" value="m"> <span data-i18n="text_size_m">標準</span></label>
       <label class="radio"><input type="radio" name="textsize" value="l"> <span data-i18n="text_size_l">大</span></label>
       <label class="radio"><input type="radio" name="textsize" value="xl"> <span data-i18n="text_size_xl">特大</span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" data-i18n="settings_simple">畫面</div>
+    <div class="hint" data-i18n="settings_simple_desc"></div>
+    <label class="check"><input id="setSimple" type="checkbox"> <span data-i18n="simple_mode">簡單模式（只留一顆撥號按鈕）</span></label>
+    <div class="row between">
+      <span id="profileLabel" class="hint"></span>
+      <button id="btnChangeProfile" class="btn text" data-i18n="profile_change">換人用</button>
     </div>
   </div>
 

@@ -33,12 +33,29 @@ function langFromApi(code) {
  */
 const legacyPeerLang = (l) => (l === 'zh' ? 'id' : 'zh');
 
+/*
+ * 兩支手機各自的固定身分。
+ *
+ * 要改帳號或語言就改這裡，兩邊都會跟著變——只要兩支手機都更新到新版，
+ * 帳號就一定對得起來。以前靠人手打，打錯一個字母就永遠接不通。
+ *
+ * ⚠️ 帳號比對是「轉小寫後完全相同」，widya 和 widiya 是兩個不同的人。
+ */
+const PROFILES = {
+  boss:  { label: 'Boss',  account: 'boss',  peer: 'widiya', lang: 'zh', uiLang: 'zh' },
+  widiya: { label: 'Widiya', account: 'widiya', peer: 'boss', lang: 'id', uiLang: 'id' },
+};
+
 const DEFAULTS = {
   account: '', peer: '', lang: 'zh', uiLang: '',
   dbUrl: '', dbSecret: '',
   provider: 'google', apiKey: '',
   ring: 2, ringVol: 5, autoListen: true, autoSpeak: true, serverTts: true,
   textSize: 'm',
+  /** 簡單模式：一顆大按鈕就撥出去，不顯示輸入框與通話紀錄 */
+  simple: false,
+  /** 目前是哪一個身分（boss / widiya），空的代表還沒選過 */
+  profile: '',
 };
 
 /**
@@ -2252,6 +2269,9 @@ function fillSettings() {
   document.querySelector(`input[name="uilang"][value="${UI_LANG}"]`).checked = true;
   const sizeRadio = document.querySelector(`input[name="textsize"][value="${prefs.textSize}"]`);
   if (sizeRadio) sizeRadio.checked = true;
+  $('setSimple').checked = !!prefs.simple;
+  const prof = PROFILES[prefs.profile];
+  $('profileLabel').textContent = prof ? t('profile_now', prof.label) : '';
   $('testResult').textContent = '';
   $('versionLabel').textContent = t('version_label', Updater.baked || '—');
 }
@@ -2277,6 +2297,7 @@ function readSettings() {
   prefs.uiLang = document.querySelector('input[name="uilang"]:checked').value;
   const size = document.querySelector('input[name="textsize"]:checked');
   if (size) prefs.textSize = size.value;
+  prefs.simple = $('setSimple').checked;
   savePrefs();
   applyUiLang(prefs.uiLang);
   return true;
@@ -2417,6 +2438,16 @@ function wire() {
     });
   });
 
+  // 跟介面語言、字級一樣選了就生效。同一頁上兩種行為會讓人以為設定跑掉了
+  $('setSimple').onchange = () => {
+    prefs.simple = $('setSimple').checked;
+    savePrefs();
+    applySimpleMode();
+  };
+
+  // 手機換人用的時候重新選一次身分，帳號語言會一起換掉
+  $('btnChangeProfile').onclick = () => showProfilePicker();
+
   document.querySelectorAll('input[name="textsize"]').forEach((radio) => {
     radio.addEventListener('change', () => {
       if (!radio.checked) return;
@@ -2508,7 +2539,8 @@ function wire() {
 
   $('btnCall').onclick = () => {
     if (!isConfigured()) { toast(t('err_setup_first')); return; }
-    const peer = $('inputPeer').value.trim();
+    // 簡單模式沒有輸入框，直接打設定好的那一位
+    const peer = prefs.simple ? (prefs.peer || '') : $('inputPeer').value.trim();
     if (!peer) { toast(t('err_need_peer')); return; }
     if (sanitize(peer) === sanitize(prefs.account)) { toast(t('err_call_self')); return; }
     prefs.peer = peer;
@@ -2698,6 +2730,58 @@ async function submitGate() {
   start();
 }
 
+/**
+ * 套用固定身分。帳號、對方、語言一次設好，使用者一個字都不用打。
+ * 只動身分相關的欄位——字級、鈴聲音量那些是使用者自己調的，不要蓋掉。
+ */
+function applyProfile(key) {
+  const p = PROFILES[key];
+  if (!p) return false;
+  prefs.profile = key;
+  prefs.account = p.account;
+  prefs.peer = p.peer;
+  prefs.lang = p.lang;
+  prefs.uiLang = p.uiLang;
+  prefs.simple = true;
+  if (!prefs.dbUrl) prefs.dbUrl = BAKED_DB_URL;
+  savePrefs();
+  applyUiLang(p.uiLang);
+  return true;
+}
+
+/** 第一次開啟時選一次「這支手機是誰的」，之後就不會再問。 */
+function showProfilePicker() {
+  const box = $('profileList');
+  box.innerHTML = '';
+  Object.keys(PROFILES).forEach((key) => {
+    const p = PROFILES[key];
+    const btn = el('button', 'btn primary block profile-btn');
+    btn.appendChild(el('span', 'profile-name', p.label));
+    btn.appendChild(el('span', 'profile-sub', t('profile_speaks', langLabel(p.lang))));
+    btn.onclick = () => {
+      applyProfile(key);
+      start();
+    };
+    box.appendChild(btn);
+  });
+  showScreen('screenProfile');
+}
+
+/**
+ * 簡單模式的主畫面：撥號輸入框、通話紀錄、語言鍵全部收起來，
+ * 只留一顆大按鈕。這是給不會操作手機的人用的——畫面上每多一個
+ * 可以按的東西，就多一個按錯的機會。
+ */
+function applySimpleMode() {
+  const on = !!prefs.simple;
+  document.body.classList.toggle('simple', on);
+  if (!on) return;
+  // 按鈕上直接寫出要打給誰，不必先看懂「撥號」兩個字
+  $('btnCall').innerHTML = '';
+  $('btnCall').appendChild(document.createTextNode('📞 '));
+  $('btnCall').appendChild(el('span', '', t('call_to', prefs.peer || '')));
+}
+
 /** 通過門檻之後才真正啟動 App。 */
 function start() {
   Speech.loadVoices();
@@ -2711,6 +2795,18 @@ function start() {
       if (e.data && e.data.type === 'incoming-call') Standby.start();
     });
   }
+
+  /*
+   * 還沒選過身分就先問一次。問完帳號、對方、語言全都設好了，
+   * 使用者一個字都不用打——這是「印傭不會用」的真正解法：
+   * 不是把設定頁做得更好懂，是讓她根本不需要進設定頁。
+   */
+  if (!prefs.profile && !PROFILES[prefs.profile]) {
+    showProfilePicker();
+    return;
+  }
+
+  applySimpleMode();
 
   if (!isConfigured()) {
     showScreen('screenSettings');
