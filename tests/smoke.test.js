@@ -11,20 +11,25 @@ const { launch, openApp, reporter, onScreen, thisMonthPassword } = require('./li
   const { ok, done } = reporter();
   const errs = [];
 
-  // 登入本身也要測，所以這支不放行門檻
+  // 登入門檻可以開關（REQUIRE_PASSWORD），所以不放行、照設定走哪條路就測哪條
   const page = await openApp(browser, { keepGate: true });
   page.on('pageerror', (e) => errs.push(String(e)));
 
-  // ── 登入門檻排在最前面
-  ok('先停在登入頁', await onScreen(page, 'screenGate'));
-  ok('還沒登入就不連線', await page.evaluate(() => !Standby.stream));
+  const needsPassword = await page.evaluate(() => REQUIRE_PASSWORD);
+  console.log(`（目前設定：${needsPassword ? '要密碼' : '不要密碼'}）`);
 
-  await page.fill('#gatePass', thisMonthPassword());
-  await page.click('#btnGate');
-  await page.waitForTimeout(600);
+  if (needsPassword) {
+    ok('先停在登入頁', await onScreen(page, 'screenGate'));
+    ok('還沒登入就不連線', await page.evaluate(() => !Standby.stream));
+    await page.fill('#gatePass', thisMonthPassword());
+    await page.click('#btnGate');
+    await page.waitForTimeout(600);
+  } else {
+    ok('關掉密碼時不會停在登入頁', !(await onScreen(page, 'screenGate')));
+  }
 
   // ── 接著問身分，不是丟設定表給使用者填
-  ok('登入後接著問身分', await onScreen(page, 'screenProfile'));
+  ok('一開始就問身分', await onScreen(page, 'screenProfile'));
   await page.locator('.profile-btn', { hasText: 'Boss' }).click();
   await page.waitForTimeout(600);
   ok('選完直接進主畫面', await onScreen(page, 'screenMain'));
